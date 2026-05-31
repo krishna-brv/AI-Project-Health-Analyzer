@@ -10,6 +10,7 @@ import projectRoutes from "./routes/projectRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import { errorHandler, notFound } from "./middleware/error.js";
 
+const app = express();
 app.use(cors({ origin: "https://ai-project-health-analyzer.vercel.app", credentials: true }));
 // const allowedOrigins = (process.env.CLIENT_URLS || process.env.CLIENT_URL || "http://localhost:5173")
 //   .split(",")
