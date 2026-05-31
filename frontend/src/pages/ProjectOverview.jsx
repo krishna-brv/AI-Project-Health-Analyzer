@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Trash2 } from "lucide-react";
 import { api } from "../api/client";
 import HealthScoreCard from "../components/dashboard/HealthScoreCard";
 import VelocityChart from "../components/dashboard/VelocityChart";
@@ -13,9 +14,11 @@ import { EmptyState, ErrorState, LoadingState } from "../components/StateMessage
 
 export default function ProjectOverview() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [snapshot, setSnapshot] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     setError("");
@@ -33,14 +36,54 @@ export default function ProjectOverview() {
   const project = snapshot.project;
   const health = snapshot.latestHealth;
 
+  async function deleteProject() {
+    if (!window.confirm(`Delete project "${project.name}"? This cannot be undone.`)) return;
+    setDeleting(true);
+    setError("");
+    try {
+      await api.delete(`/projects/${id}`);
+      navigate("/projects");
+    } catch (err) {
+      setError(err.response?.data?.message || "Project delete failed.");
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold">{project.name}</h2>
-        <p className="text-sm text-slate-500">{project.description}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold">{project.name}</h2>
+          <p className="text-sm text-slate-500">{project.description}</p>
+        </div>
+        <button onClick={deleteProject} disabled={deleting} className="inline-flex items-center gap-2 rounded-md border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-700 disabled:opacity-60">
+          <Trash2 size={16} />
+          {deleting ? "Deleting..." : "Delete project"}
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {[
+          ["Health", "health"],
+          ["Milestones", "milestones"],
+          ["Sprints", "sprints"],
+          ["Risks", "risks"],
+          ["Issues", "issues"],
+          ["Dependencies", "dependencies"],
+          ["Defects", "defects"],
+          ["Reports", "status-reports"]
+        ].map(([label, path]) => (
+          <Link key={path} to={`/projects/${id}/${path}`} className="rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">{label}</Link>
+        ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
-        <HealthScoreCard score={health?.overallScore || project.healthScore || 0} status={health?.overallStatus || project.healthStatus || "Amber"} title="Project health" />
+        {typeof (health?.overallScore ?? project.healthScore) === "number" ? (
+          <HealthScoreCard score={health?.overallScore ?? project.healthScore} status={health?.overallStatus || project.healthStatus || "Not Analyzed"} title="Project health" />
+        ) : (
+          <div className="rounded-lg border border-line bg-white p-5 shadow-soft">
+            <h3 className="text-sm font-semibold text-ink">Project health</h3>
+            <p className="mt-3 text-sm text-slate-600">This project has not been analyzed yet. Add project signals, then run health analysis.</p>
+          </div>
+        )}
         <AIInsightCard items={health?.reasons || ["Run AI health analysis to generate explainable scoring reasons."]} />
       </div>
       <div className="grid gap-4 xl:grid-cols-3">

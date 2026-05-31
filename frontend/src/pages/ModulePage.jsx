@@ -167,7 +167,14 @@ export default function ModulePage({ type }) {
       <Section title={page.title} action={<button onClick={analyzeHealth} className="rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white">Run AI analysis</button>}>
         {actionMessage && <div className="rounded-md border border-line bg-white p-3 text-sm text-slate-700">{actionMessage}</div>}
         <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
-          <HealthScoreCard score={health?.overallScore || snapshot.project.healthScore || 0} status={health?.overallStatus || snapshot.project.healthStatus || "Amber"} title="Weighted health score" />
+          {typeof (health?.overallScore ?? snapshot.project.healthScore) === "number" ? (
+            <HealthScoreCard score={health?.overallScore ?? snapshot.project.healthScore} status={health?.overallStatus || snapshot.project.healthStatus || "Not Analyzed"} title="Weighted health score" />
+          ) : (
+            <div className="rounded-lg border border-line bg-white p-5 shadow-soft">
+              <h3 className="text-sm font-semibold text-ink">Weighted health score</h3>
+              <p className="mt-3 text-sm text-slate-600">No health score exists yet. Run AI analysis to generate one from current project signals.</p>
+            </div>
+          )}
           <AIInsightCard title="Scoring explanation" items={health?.reasons || ["No AI health analysis exists yet for this project."]} />
         </div>
         <div className="grid gap-4 lg:grid-cols-3">
@@ -294,7 +301,7 @@ function ArtifactManager({ page, projectId, rows, columns, reload, analyzeHealth
     try {
       const payload = cleanArtifactPayload(form, page.fields);
       if (editing?._id) {
-        await api.put(`/${page.endpoint}/${editing._id}`, payload);
+        await api.put(`/projects/${projectId}/${page.endpoint}/${editing._id}`, payload);
         setMessage(`${page.title} updated.`);
       } else {
         await api.post(`/projects/${projectId}/${page.endpoint}`, payload);
@@ -312,7 +319,7 @@ function ArtifactManager({ page, projectId, rows, columns, reload, analyzeHealth
   async function remove(id) {
     setMessage("");
     try {
-      await api.delete(`/${page.endpoint}/${id}`);
+      await api.delete(`/projects/${projectId}/${page.endpoint}/${id}`);
       setMessage("Record deleted.");
       await reload();
     } catch (err) {
@@ -323,7 +330,7 @@ function ArtifactManager({ page, projectId, rows, columns, reload, analyzeHealth
   async function analyzeReport(id) {
     setMessage("Analyzing status report...");
     try {
-      await api.post(`/status-reports/${id}/analyze`);
+      await api.post(`/projects/${projectId}/status-reports/${id}/analyze`);
       setMessage("Status report analyzed.");
       await reload();
     } catch (err) {

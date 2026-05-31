@@ -23,7 +23,25 @@ export function AuthProvider({ children }) {
     setUser(data.user);
   }
 
+  async function updateProfile(payload) {
+    const { data } = await api.put("/auth/me", payload);
+    localStorage.setItem("pha_token", data.token);
+    localStorage.setItem("pha_user", JSON.stringify(data.user));
+    setToken(data.token);
+    setUser(data.user);
+  }
+
+  async function changePassword(payload) {
+    await api.put("/auth/me/password", payload);
+  }
+
+  async function deleteAccount() {
+    await api.delete("/auth/me");
+    logout();
+  }
+
   function logout() {
+    api.post("/auth/logout").catch(() => {});
     localStorage.removeItem("pha_token");
     localStorage.removeItem("pha_user");
     setToken(null);
@@ -31,7 +49,7 @@ export function AuthProvider({ children }) {
   }
 
   const value = useMemo(
-    () => ({ user, token, login, register, logout, isAuthenticated: Boolean(user && token) }),
+    () => ({ user, token, login, register, logout, updateProfile, changePassword, deleteAccount, isAuthenticated: Boolean(user && token) }),
     [user, token]
   );
 

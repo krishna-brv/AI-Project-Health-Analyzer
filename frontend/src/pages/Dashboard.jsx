@@ -41,7 +41,8 @@ export default function Dashboard() {
   }, []);
 
   const status = useMemo(() => {
-    const score = data?.avgScore || 0;
+    if (typeof data?.avgScore !== "number") return "Not Analyzed";
+    const score = data.avgScore;
     return score >= 80 ? "Green" : score >= 60 ? "Amber" : "Red";
   }, [data?.avgScore]);
 
@@ -70,17 +71,24 @@ export default function Dashboard() {
       </div>
       <div className="grid gap-4 md:grid-cols-4">
         <KpiCard label="Active projects" value={data.activeProjects ?? data.projects.length} caption="Currently in delivery" icon={Briefcase} />
-        <KpiCard label="Average score" value={data.avgScore} caption="Weighted health index" icon={Gauge} />
+        <KpiCard label="Average score" value={data.avgScore ?? "N/A"} caption={`${data.scoredProjects || 0} scored projects`} icon={Gauge} />
         <KpiCard label="Open risks" value={data.openRisks} caption="Non-closed RAID signals" icon={AlertTriangle} />
         <KpiCard label="Open issues" value={data.openIssues} caption="Delivery blockers tracked" icon={ShieldAlert} />
       </div>
       <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
-        <HealthScoreCard score={data.avgScore} status={status} />
+        {typeof data.avgScore === "number" ? (
+          <HealthScoreCard score={data.avgScore} status={status} />
+        ) : (
+          <div className="rounded-lg border border-line bg-white p-5 shadow-soft">
+            <h3 className="text-sm font-semibold text-ink">Portfolio health</h3>
+            <p className="mt-3 text-sm text-slate-600">No project has been analyzed yet. Run health analysis on a project to generate a real score.</p>
+          </div>
+        )}
         <DataTable columns={[
           { key: "name", label: "Project", render: (r) => <Link className="font-semibold text-sky-800 hover:underline" to={`/projects/${r._id}/overview`}>{r.name}</Link> },
           { key: "methodology", label: "Methodology" },
-          { key: "healthStatus", label: "Health", render: (r) => <ProjectStatusBadge status={r.healthStatus} /> },
-          { key: "healthScore", label: "Score" },
+          { key: "healthStatus", label: "Health", render: (r) => <ProjectStatusBadge status={r.healthStatus || "Not Analyzed"} /> },
+          { key: "healthScore", label: "Score", render: (r) => r.healthScore ?? "N/A" },
           { key: "lastSignalAt", label: "Latest signal", render: (r) => formatTime(r.lastSignalAt) }
         ]} rows={data.projects} />
       </div>

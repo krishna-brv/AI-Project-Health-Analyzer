@@ -38,8 +38,11 @@ async function portfolio(user) {
     };
   });
 
-  const byStatus = projects.reduce((acc, p) => ({ ...acc, [p.healthStatus]: (acc[p.healthStatus] || 0) + 1 }), {});
-  const avgScore = Math.round(projects.reduce((sum, p) => sum + (p.healthScore || 0), 0) / Math.max(projects.length, 1));
+  const byStatus = projects.reduce((acc, p) => ({ ...acc, [p.healthStatus || "Not Analyzed"]: (acc[p.healthStatus || "Not Analyzed"] || 0) + 1 }), {});
+  const scoredProjects = projects.filter((p) => typeof p.healthScore === "number");
+  const avgScore = scoredProjects.length
+    ? Math.round(scoredProjects.reduce((sum, p) => sum + p.healthScore, 0) / scoredProjects.length)
+    : null;
 
   return {
     projects: enrichedProjects,
@@ -47,6 +50,7 @@ async function portfolio(user) {
     health,
     byStatus,
     avgScore,
+    scoredProjects: scoredProjects.length,
     openRisks,
     openIssues,
     activeProjects,

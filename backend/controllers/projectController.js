@@ -1,5 +1,7 @@
 import { Project } from "../models/Project.js";
-import { HealthAnalysis } from "../models/ProjectArtifacts.js";
+import {
+  Alert, Defect, Dependency, HealthAnalysis, Issue, Milestone, Risk, Sprint, StatusReport, UploadedFile
+} from "../models/ProjectArtifacts.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getProjectSnapshot } from "../services/projectSnapshot.js";
 import { cleanObject, optionalDate, optionalNumber } from "../utils/sanitize.js";
@@ -36,8 +38,25 @@ export const updateProject = asyncHandler(async (req, res) => {
 });
 
 export const deleteProject = asyncHandler(async (req, res) => {
-  const project = await Project.findByIdAndDelete(req.params.id);
-  if (!project) return res.status(404).json({ message: "Project not found" });
+  const existing = await Project.findById(req.params.id);
+  if (!existing) return res.status(404).json({ message: "Project not found" });
+  const canDelete = ["admin", "pmo"].includes(req.user.role) || String(existing.owner) === String(req.user._id);
+  if (!canDelete) return res.status(403).json({ message: "Only the project owner, PMO, or admin can delete this project" });
+
+  const projectId = req.params.id;
+  await Promise.all([
+    Milestone.deleteMany({ projectId }),
+    Sprint.deleteMany({ projectId }),
+    Risk.deleteMany({ projectId }),
+    Issue.deleteMany({ projectId }),
+    Dependency.deleteMany({ projectId }),
+    Defect.deleteMany({ projectId }),
+    StatusReport.deleteMany({ projectId }),
+    HealthAnalysis.deleteMany({ projectId }),
+    Alert.deleteMany({ projectId }),
+    UploadedFile.deleteMany({ projectId }),
+    Project.findByIdAndDelete(projectId)
+  ]);
   res.json({ message: "Deleted" });
 });
 

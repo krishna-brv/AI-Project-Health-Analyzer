@@ -1,5 +1,5 @@
-import jwt from "jsonwebtoken";
 import { User } from "../models/User.js";
+import { verifyAccessToken } from "../utils/token.js";
 
 export async function protect(req, res, next) {
   const header = req.headers.authorization || "";
@@ -7,7 +7,7 @@ export async function protect(req, res, next) {
   if (!token) return res.status(401).json({ message: "Authentication required" });
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || "dev-secret-change-me");
+    const decoded = verifyAccessToken(token);
     const user = await User.findById(decoded.id).select("-password");
     if (!user) return res.status(401).json({ message: "Invalid token user" });
     req.user = user;

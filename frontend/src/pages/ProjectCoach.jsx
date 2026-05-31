@@ -82,11 +82,11 @@ export default function ProjectCoach() {
           <div className="mt-4 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-sm text-slate-500">Health</span>
-              <ProjectStatusBadge status={latestHealth?.overallStatus || selectedProject?.healthStatus} />
+              <ProjectStatusBadge status={latestHealth?.overallStatus || selectedProject?.healthStatus || "Not Analyzed"} />
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm text-slate-500">Score</span>
-              <span className="text-sm font-bold text-ink">{latestHealth?.overallScore || selectedProject?.healthScore || 0}</span>
+              <span className="text-sm font-bold text-ink">{latestHealth?.overallScore ?? selectedProject?.healthScore ?? "N/A"}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm text-slate-500">Open risks</span>

@@ -11,8 +11,8 @@ const projectSchema = new mongoose.Schema(
     actualEndDate: Date,
     methodology: { type: String, enum: ["Agile", "Waterfall", "Hybrid"], default: "Hybrid" },
     status: { type: String, enum: ["Active", "Completed", "On Hold", "Cancelled"], default: "Active" },
-    healthStatus: { type: String, enum: ["Green", "Amber", "Red"], default: "Green" },
-    healthScore: { type: Number, default: 85 },
+    healthStatus: { type: String, enum: ["Green", "Amber", "Red", "Not Analyzed"], default: "Not Analyzed" },
+    healthScore: { type: Number, default: null },
     budget: { type: Number, default: 0 },
     actualCost: { type: Number, default: 0 }
   },

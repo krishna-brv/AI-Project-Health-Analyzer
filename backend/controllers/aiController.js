@@ -112,7 +112,7 @@ export const projectChat = asyncHandler(async (req, res) => {
     const criticalDefects = (snapshot.defects || []).filter((defect) => ["High", "Critical"].includes(defect.severity) && defect.status !== "Closed");
 
     res.json({
-      answer: `${snapshot.project.name} is currently ${latest.overallStatus || snapshot.project.healthStatus} with score ${latest.overallScore || snapshot.project.healthScore}. Focus on the open delivery signals before the next health run.`,
+      answer: `${snapshot.project.name} is currently ${latest.overallStatus || snapshot.project.healthStatus || "Not Analyzed"} with score ${latest.overallScore ?? snapshot.project.healthScore ?? "not available"}. Focus on the open delivery signals before the next health run.`,
       updatesToMake: [
         openRisks.length ? "Refresh open risks with probability, impact, mitigation, and owner notes." : null,
         openIssues.length ? "Update open issues with due dates, owners, and resolution status." : null,

@@ -1,39 +1,23 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { Activity, AlertTriangle, BarChart3, Bot, Brain, Briefcase, ClipboardList, FileText, Gauge, GitBranch, LayoutDashboard, LogOut, Settings, Shield, Users } from "lucide-react";
+import { Activity, Bot, Briefcase, LayoutDashboard, LogOut, PlusCircle, UserRound, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
-import { api } from "../api/client";
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
-  const [activeProjectId, setActiveProjectId] = useState("");
-
-  useEffect(() => {
-    api.get("/projects")
-      .then((r) => setActiveProjectId(r.data?.[0]?._id || ""))
-      .catch(() => setActiveProjectId(""));
-  }, []);
 
   const nav = useMemo(() => {
-    const projectBase = activeProjectId ? `/projects/${activeProjectId}` : "/projects";
-    return [
+    const items = [
       ["Dashboard", "/dashboard", LayoutDashboard],
+      ["Projects", "/projects", Briefcase],
+      ["New Project", "/projects/new", PlusCircle],
       ["Analyze Project", "/analyze-project", Activity],
       ["Project Coach", "/project-coach", Bot],
-      ["Projects", "/projects", Briefcase],
-      ["Health", activeProjectId ? `${projectBase}/health` : "/projects", Gauge],
-      ["Milestones", activeProjectId ? `${projectBase}/milestones` : "/projects", ClipboardList],
-      ["Sprints", activeProjectId ? `${projectBase}/sprints` : "/projects", BarChart3],
-      ["Risks", activeProjectId ? `${projectBase}/risks` : "/projects", AlertTriangle],
-      ["Issues", activeProjectId ? `${projectBase}/issues` : "/projects", Shield],
-      ["Dependencies", activeProjectId ? `${projectBase}/dependencies` : "/projects", GitBranch],
-      ["Defects", activeProjectId ? `${projectBase}/defects` : "/projects", Shield],
-      ["Reports", activeProjectId ? `${projectBase}/status-reports` : "/projects", FileText],
-      ["AI Analysis", activeProjectId ? `${projectBase}/ai-analysis` : "/projects", Brain],
-      ["Users", "/users", Users],
-      ["Settings", "/settings", Settings]
+      ["Profile", "/profile", UserRound]
     ];
-  }, [activeProjectId]);
+    if (user?.role === "admin") items.push(["Users", "/users", Users]);
+    return items;
+  }, [user?.role]);
 
   return (
     <div className="flex min-h-screen bg-panel">

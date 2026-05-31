@@ -10,6 +10,7 @@ import ProjectIntake from "./pages/ProjectIntake.jsx";
 import ProjectCoach from "./pages/ProjectCoach.jsx";
 import ProjectOverview from "./pages/ProjectOverview.jsx";
 import ModulePage from "./pages/ModulePage.jsx";
+import Profile from "./pages/Profile.jsx";
 import UserManagement from "./pages/UserManagement.jsx";
 import Settings from "./pages/Settings.jsx";
 import { ProtectedRoute, RoleBasedRoute } from "./routes/ProtectedRoute.jsx";
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/analyze-project" element={<ProjectIntake />} />
         <Route path="/project-coach" element={<ProjectCoach />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/new" element={<CreateProject />} />
         <Route path="/projects/:id/overview" element={<ProjectOverview />} />
