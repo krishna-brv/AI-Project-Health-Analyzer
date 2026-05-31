@@ -10,7 +10,7 @@ import {
 } from "../models/ProjectArtifacts.js";
 import {
   analyzeHealth, compareHistory, executiveSummary, health, healthHistory,
-  intakeAnalyze, recommendations, uploadFile
+  intakeAnalyze, projectChat, recommendations, uploadFile
 } from "../controllers/aiController.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
@@ -47,6 +47,7 @@ router.get("/:projectId/health-history", authorize(...viewRoles), healthHistory)
 router.post("/:projectId/recommendations", authorize(...viewRoles), recommendations);
 router.post("/:projectId/executive-summary", authorize(...viewRoles), executiveSummary);
 router.post("/:projectId/compare-history", authorize(...viewRoles), compareHistory);
+router.post("/:projectId/chat", authorize(...viewRoles), projectChat);
 router.get("/:projectId/alerts", asyncHandler(async (req, res) => res.json(await Alert.find({ projectId: req.params.projectId }).sort("-createdAt"))));
 
 export default router;

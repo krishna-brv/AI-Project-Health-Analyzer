@@ -6,7 +6,7 @@ python-multipart==0.0.20
 pypdf==5.1.0
 python-docx==1.1.2
 pandas==2.2.3
-chromadb==0.6.3
+# chromadb==0.6.3  # Commented out to prevent MSVC C++ compiler errors on Windows. The code falls back gracefully to JSONL vector store.
 openai==1.59.6
 google-generativeai==0.8.3
 numpy==2.2.1

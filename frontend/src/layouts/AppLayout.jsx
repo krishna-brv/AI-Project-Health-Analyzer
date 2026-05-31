@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { Activity, AlertTriangle, BarChart3, Brain, Briefcase, ClipboardList, FileText, Gauge, GitBranch, LayoutDashboard, LogOut, Settings, Shield, Users } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, Bot, Brain, Briefcase, ClipboardList, FileText, Gauge, GitBranch, LayoutDashboard, LogOut, Settings, Shield, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { api } from "../api/client";
 
@@ -19,6 +19,7 @@ export default function AppLayout() {
     return [
       ["Dashboard", "/dashboard", LayoutDashboard],
       ["Analyze Project", "/analyze-project", Activity],
+      ["Project Coach", "/project-coach", Bot],
       ["Projects", "/projects", Briefcase],
       ["Health", activeProjectId ? `${projectBase}/health` : "/projects", Gauge],
       ["Milestones", activeProjectId ? `${projectBase}/milestones` : "/projects", ClipboardList],

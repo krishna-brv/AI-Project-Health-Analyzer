@@ -1,5 +1,5 @@
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ExtractTextRequest(BaseModel):
@@ -9,15 +9,17 @@ class ExtractTextRequest(BaseModel):
 
 class GenericPayload(BaseModel):
     project: Optional[Dict[str, Any]] = None
-    milestones: List[Dict[str, Any]] = []
-    sprints: List[Dict[str, Any]] = []
-    risks: List[Dict[str, Any]] = []
-    issues: List[Dict[str, Any]] = []
-    dependencies: List[Dict[str, Any]] = []
-    defects: List[Dict[str, Any]] = []
-    statusReports: List[Dict[str, Any]] = []
-    healthHistory: List[Dict[str, Any]] = []
+    milestones: List[Dict[str, Any]] = Field(default_factory=list)
+    sprints: List[Dict[str, Any]] = Field(default_factory=list)
+    risks: List[Dict[str, Any]] = Field(default_factory=list)
+    issues: List[Dict[str, Any]] = Field(default_factory=list)
+    dependencies: List[Dict[str, Any]] = Field(default_factory=list)
+    defects: List[Dict[str, Any]] = Field(default_factory=list)
+    statusReports: List[Dict[str, Any]] = Field(default_factory=list)
+    healthHistory: List[Dict[str, Any]] = Field(default_factory=list)
     statusReportText: Optional[str] = None
+    question: Optional[str] = None
+    chatHistory: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class HistoricalProjectRequest(BaseModel):
@@ -29,4 +31,4 @@ class HistoricalProjectRequest(BaseModel):
     budgetVariance: float = 0
     qualityOutcome: str = ""
     summary: str
-    lessonsLearned: List[str] = []
+    lessonsLearned: List[str] = Field(default_factory=list)

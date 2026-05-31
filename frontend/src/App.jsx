@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard.jsx";
 import Projects from "./pages/Projects.jsx";
 import CreateProject from "./pages/CreateProject.jsx";
 import ProjectIntake from "./pages/ProjectIntake.jsx";
+import ProjectCoach from "./pages/ProjectCoach.jsx";
 import ProjectOverview from "./pages/ProjectOverview.jsx";
 import ModulePage from "./pages/ModulePage.jsx";
 import UserManagement from "./pages/UserManagement.jsx";
@@ -23,6 +24,7 @@ export default function App() {
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/analyze-project" element={<ProjectIntake />} />
+        <Route path="/project-coach" element={<ProjectCoach />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/new" element={<CreateProject />} />
         <Route path="/projects/:id/overview" element={<ProjectOverview />} />

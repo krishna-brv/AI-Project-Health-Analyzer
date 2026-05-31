@@ -92,6 +92,47 @@ export const compareHistory = asyncHandler(async (req, res) => {
   res.json(await callAI("/ai/compare-history", snapshot));
 });
 
+export const projectChat = asyncHandler(async (req, res) => {
+  const snapshot = await getProjectSnapshot(req.params.projectId);
+  if (!snapshot.project) return res.status(404).json({ message: "Project not found" });
+
+  const payload = {
+    ...snapshot,
+    question: req.body.question || "",
+    chatHistory: req.body.chatHistory || []
+  };
+
+  try {
+    res.json(await callAI("/ai/project-chat", payload));
+  } catch {
+    const latest = snapshot.healthHistory?.[0] || {};
+    const openRisks = (snapshot.risks || []).filter((risk) => risk.status !== "Closed");
+    const openIssues = (snapshot.issues || []).filter((issue) => issue.status !== "Closed");
+    const blockedDependencies = (snapshot.dependencies || []).filter((dep) => ["Blocked", "Delayed"].includes(dep.status));
+    const criticalDefects = (snapshot.defects || []).filter((defect) => ["High", "Critical"].includes(defect.severity) && defect.status !== "Closed");
+
+    res.json({
+      answer: `${snapshot.project.name} is currently ${latest.overallStatus || snapshot.project.healthStatus} with score ${latest.overallScore || snapshot.project.healthScore}. Focus on the open delivery signals before the next health run.`,
+      updatesToMake: [
+        openRisks.length ? "Refresh open risks with probability, impact, mitigation, and owner notes." : null,
+        openIssues.length ? "Update open issues with due dates, owners, and resolution status." : null,
+        blockedDependencies.length ? "Escalate blocked or delayed dependencies with an external owner and recovery date." : null,
+        criticalDefects.length ? "Prioritize high or critical defects and record expected fix dates." : null,
+        "Add a fresh status report, then rerun AI health analysis."
+      ].filter(Boolean),
+      mistakesFound: [
+        openRisks.length ? "Open risks are present without enough evidence of mitigation progress." : null,
+        openIssues.length ? "Issues are still open, which keeps delivery confidence low." : null,
+        blockedDependencies.length ? "Dependency blockers are not resolved or escalated enough." : null,
+        criticalDefects.length ? "Quality problems are being allowed to remain open." : null
+      ].filter(Boolean),
+      nextActions: ["Update the project modules", "Run Re-score", "Review the new recommendations"],
+      confidence: "Low",
+      llmWarning: "AI service was unavailable, so the backend used local project coaching."
+    });
+  }
+});
+
 export const uploadFile = asyncHandler(async (req, res) => {
   if (!req.file) return res.status(400).json({ message: "File is required" });
   const doc = await UploadedFile.create({

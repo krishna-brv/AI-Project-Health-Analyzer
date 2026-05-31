@@ -3,7 +3,7 @@ from app.models.schemas import ExtractTextRequest, GenericPayload, HistoricalPro
 from app.services.extraction import extract_text
 from app.services.nlp import analyze_status_report, executive_summary, recommendation_text
 from app.services.scoring import health_score
-from app.services.llm import enhance_health_analysis
+from app.services.llm import enhance_health_analysis, project_chat
 from app.vectorstore.chroma_store import HistoricalStore
 
 router = APIRouter()
@@ -27,6 +27,11 @@ def health_score_endpoint(payload: GenericPayload):
     project_payload = payload.model_dump()
     scored = health_score(project_payload)
     return enhance_health_analysis(project_payload, scored)
+
+
+@router.post("/project-chat")
+def project_chat_endpoint(payload: GenericPayload):
+    return project_chat(payload.model_dump())
 
 
 @router.post("/recommendations")
