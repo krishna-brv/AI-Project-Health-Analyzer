@@ -10,23 +10,19 @@ import projectRoutes from "./routes/projectRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import { errorHandler, notFound } from "./middleware/error.js";
 
-const app = express();
-<<<<<<< Updated upstream
 app.use(cors({ origin: "https://ai-project-health-analyzer.vercel.app", credentials: true }));
-=======
-const allowedOrigins = (process.env.CLIENT_URLS || process.env.CLIENT_URL || "http://localhost:5173")
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+// const allowedOrigins = (process.env.CLIENT_URLS || process.env.CLIENT_URL || "http://localhost:5173")
+//   .split(",")
+//   .map((origin) => origin.trim())
+//   .filter(Boolean);
 
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error(`CORS blocked origin: ${origin}`));
-  },
-  credentials: true
-}));
->>>>>>> Stashed changes
+// app.use(cors({
+//   origin(origin, callback) {
+//     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+//     return callback(new Error(`CORS blocked origin: ${origin}`));
+//   },
+//   credentials: true
+// }));
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
