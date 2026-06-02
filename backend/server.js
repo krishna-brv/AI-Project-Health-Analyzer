@@ -11,19 +11,14 @@ import dashboardRoutes from "./routes/dashboardRoutes.js";
 import { errorHandler, notFound } from "./middleware/error.js";
 
 const app = express();
-app.use(cors({ origin: "https://ai-project-health-analyzer.vercel.app", credentials: true }));
-// const allowedOrigins = (process.env.CLIENT_URLS || process.env.CLIENT_URL || "http://localhost:5173")
-//   .split(",")
-//   .map((origin) => origin.trim())
-//   .filter(Boolean);
-
-// app.use(cors({
-//   origin(origin, callback) {
-//     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-//     return callback(new Error(`CORS blocked origin: ${origin}`));
-//   },
-//   credentials: true
-// }));
+app.use(cors({
+  origin: [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://ai-project-health-analyzer.vercel.app"
+  ],
+  credentials: true
+}));
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());

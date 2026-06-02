@@ -6,7 +6,15 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { getProjectSnapshot } from "../services/projectSnapshot.js";
 import { cleanObject, optionalDate, optionalNumber } from "../utils/sanitize.js";
 
+function hasInvalidDateRange(startDate, plannedEndDate) {
+  return startDate && plannedEndDate && new Date(plannedEndDate) <= new Date(startDate);
+}
+
 export const createProject = asyncHandler(async (req, res) => {
+  if (hasInvalidDateRange(req.body.startDate, req.body.plannedEndDate)) {
+    return res.status(400).json({ message: "Planned end date must be after the start date" });
+  }
+
   const project = await Project.create(cleanObject({
     ...req.body,
     owner: req.body.owner || req.user._id,
@@ -32,8 +40,16 @@ export const getProject = asyncHandler(async (req, res) => {
 });
 
 export const updateProject = asyncHandler(async (req, res) => {
+  const existing = await Project.findById(req.params.id);
+  if (!existing) return res.status(404).json({ message: "Project not found" });
+
+  const nextStartDate = req.body.startDate ?? existing.startDate;
+  const nextPlannedEndDate = req.body.plannedEndDate ?? existing.plannedEndDate;
+  if (hasInvalidDateRange(nextStartDate, nextPlannedEndDate)) {
+    return res.status(400).json({ message: "Planned end date must be after the start date" });
+  }
+
   const project = await Project.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
-  if (!project) return res.status(404).json({ message: "Project not found" });
   res.json(project);
 });
 

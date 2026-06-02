@@ -23,6 +23,10 @@ export default function ProjectForm() {
   async function submit(e) {
     e.preventDefault();
     setError("");
+    if (form.startDate && form.plannedEndDate && form.plannedEndDate <= form.startDate) {
+      setError("Planned end date must be after the start date.");
+      return;
+    }
     try {
       const payload = {
         ...form,
@@ -51,7 +55,7 @@ export default function ProjectForm() {
         </select>
       </label>
       <Input label="Start date" type="date" value={form.startDate} onChange={(v) => setField("startDate", v)} />
-      <Input label="Planned end date" type="date" value={form.plannedEndDate} onChange={(v) => setField("plannedEndDate", v)} />
+      <Input label="Planned end date" type="date" value={form.plannedEndDate} onChange={(v) => setField("plannedEndDate", v)} min={nextDate(form.startDate)} />
       <Input label="Budget" type="number" value={form.budget} onChange={(v) => setField("budget", v)} />
       <Input label="Actual cost" type="number" value={form.actualCost} onChange={(v) => setField("actualCost", v)} />
       <label className="md:col-span-2">
@@ -63,11 +67,18 @@ export default function ProjectForm() {
   );
 }
 
-function Input({ label, value, onChange, type = "text", required = false }) {
+function Input({ label, value, onChange, type = "text", required = false, min }) {
   return (
     <label>
       <span className="text-sm font-medium text-slate-600">{label}</span>
-      <input required={required} type={type} value={value} onChange={(e) => onChange(e.target.value)} className="mt-1 w-full rounded-md border border-line px-3 py-2 focus-ring" />
+      <input required={required} type={type} min={min} value={value} onChange={(e) => onChange(e.target.value)} className="mt-1 w-full rounded-md border border-line px-3 py-2 focus-ring" />
     </label>
   );
+}
+
+function nextDate(date) {
+  if (!date) return undefined;
+  const value = new Date(`${date}T00:00:00`);
+  value.setDate(value.getDate() + 1);
+  return value.toISOString().slice(0, 10);
 }
