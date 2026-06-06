@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Trash2 } from "lucide-react";
 import { api } from "../api/client";
@@ -10,15 +10,25 @@ import MilestoneTimeline from "../components/dashboard/MilestoneTimeline";
 import RiskHeatmap from "../components/dashboard/RiskHeatmap";
 import AIInsightCard from "../components/ai/AIInsightCard";
 import RecommendationList from "../components/ai/RecommendationList";
+import TeamMemberPicker from "../components/projects/TeamMemberPicker.jsx";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateMessage";
+import { useAuth } from "../context/AuthContext.jsx";
+import { projectPermissions } from "../utils/permissions.js";
 
 export default function ProjectOverview() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [snapshot, setSnapshot] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [teamSaving, setTeamSaving] = useState(false);
+  const [teamMessage, setTeamMessage] = useState("");
+  const project = snapshot?.project;
+  const health = snapshot?.latestHealth;
+  const permissions = project ? projectPermissions(user, project) : {};
+  const selectedTeam = useMemo(() => project?.teamMembers || [], [project?.teamMembers]);
 
   useEffect(() => {
     setError("");
@@ -33,9 +43,6 @@ export default function ProjectOverview() {
   if (error) return <ErrorState title="Project unavailable" message={error} />;
   if (!snapshot?.project) return <EmptyState title="Project not found" message="Select an existing project from the projects page." />;
 
-  const project = snapshot.project;
-  const health = snapshot.latestHealth;
-
   async function deleteProject() {
     if (!window.confirm(`Delete project "${project.name}"? This cannot be undone.`)) return;
     setDeleting(true);
@@ -49,6 +56,49 @@ export default function ProjectOverview() {
     }
   }
 
+  async function saveTeam(teamMembers) {
+    setTeamSaving(true);
+    setTeamMessage("");
+    try {
+      const teamIds = teamMembers.map((member) => member._id);
+      await api.put(`/projects/${id}`, { teamMembers: teamIds });
+      setSnapshot((current) => ({
+        ...current,
+        project: {
+          ...current.project,
+          teamMembers
+        }
+      }));
+      setTeamMessage("Team updated.");
+    } catch (err) {
+      setTeamMessage(err.response?.data?.message || "Team update failed.");
+    } finally {
+      setTeamSaving(false);
+    }
+  }
+
+  async function saveRole(member, role) {
+    setTeamSaving(true);
+    setTeamMessage("");
+    try {
+      const { data } = await api.put(`/users/collaborators/${member._id}/role`, { role, projectId: id });
+      setSnapshot((current) => ({
+        ...current,
+        project: {
+          ...current.project,
+          teamMembers: (current.project.teamMembers || []).map((item) => (
+            String(item?._id || item) === String(data._id) ? { ...item, role: data.role } : item
+          ))
+        }
+      }));
+      setTeamMessage("Role updated.");
+    } catch (err) {
+      setTeamMessage(err.response?.data?.message || "Role update failed.");
+    } finally {
+      setTeamSaving(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -56,10 +106,12 @@ export default function ProjectOverview() {
           <h2 className="text-xl font-bold">{project.name}</h2>
           <p className="text-sm text-slate-500">{project.description}</p>
         </div>
-        <button onClick={deleteProject} disabled={deleting} className="inline-flex items-center gap-2 rounded-md border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-700 disabled:opacity-60">
-          <Trash2 size={16} />
-          {deleting ? "Deleting..." : "Delete project"}
-        </button>
+        {permissions.canDeleteProject && (
+          <button onClick={deleteProject} disabled={deleting} className="inline-flex items-center gap-2 rounded-md border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-700 disabled:opacity-60">
+            <Trash2 size={16} />
+            {deleting ? "Deleting..." : "Delete project"}
+          </button>
+        )}
       </div>
       <div className="flex flex-wrap gap-2">
         {[
@@ -75,6 +127,29 @@ export default function ProjectOverview() {
           <Link key={path} to={`/projects/${id}/${path}`} className="rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">{label}</Link>
         ))}
       </div>
+      <section className="rounded-lg border border-line bg-white p-5 shadow-soft">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Team</h3>
+            <p className="mt-1 text-sm text-slate-600">
+              {(project.teamMembers || []).length ? project.teamMembers.map((member) => member.name || member.email).join(", ") : "No team members assigned."}
+            </p>
+          </div>
+          {teamSaving && <span className="text-sm text-slate-500">Saving...</span>}
+        </div>
+        {permissions.canManageProject && (
+          <div className="mt-4">
+            <TeamMemberPicker
+              selected={selectedTeam}
+              onChange={saveTeam}
+              disabled={teamSaving}
+              showRoles
+              onRoleChange={saveRole}
+            />
+          </div>
+        )}
+        {teamMessage && <p className="mt-3 rounded-md border border-line bg-panel p-3 text-sm text-slate-700">{teamMessage}</p>}
+      </section>
       <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
         {typeof (health?.overallScore ?? project.healthScore) === "number" ? (
           <HealthScoreCard score={health?.overallScore ?? project.healthScore} status={health?.overallStatus || project.healthStatus || "Not Analyzed"} title="Project health" />

@@ -5,6 +5,7 @@ import {
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { getProjectSnapshot } from "../services/projectSnapshot.js";
 import { cleanObject, optionalDate, optionalNumber } from "../utils/sanitize.js";
+import { projectAccessFilter } from "../middleware/projectPermissions.js";
 
 function hasInvalidDateRange(startDate, plannedEndDate) {
   return startDate && plannedEndDate && new Date(plannedEndDate) <= new Date(startDate);
@@ -15,9 +16,10 @@ export const createProject = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: "Planned end date must be after the start date" });
   }
 
+  const owner = ["admin", "pmo"].includes(req.user.role) && req.body.owner ? req.body.owner : req.user._id;
   const project = await Project.create(cleanObject({
     ...req.body,
-    owner: req.body.owner || req.user._id,
+    owner,
     startDate: optionalDate(req.body.startDate),
     plannedEndDate: optionalDate(req.body.plannedEndDate),
     actualEndDate: optionalDate(req.body.actualEndDate),
@@ -28,8 +30,7 @@ export const createProject = asyncHandler(async (req, res) => {
 });
 
 export const listProjects = asyncHandler(async (req, res) => {
-  const filter = req.user.role === "project_manager" ? { owner: req.user._id } : {};
-  const projects = await Project.find(filter).populate("owner", "name email role").sort("-createdAt");
+  const projects = await Project.find(projectAccessFilter(req.user)).populate("owner", "name email role").sort("-createdAt");
   res.json(projects);
 });
 
@@ -40,7 +41,7 @@ export const getProject = asyncHandler(async (req, res) => {
 });
 
 export const updateProject = asyncHandler(async (req, res) => {
-  const existing = await Project.findById(req.params.id);
+  const existing = req.project || await Project.findById(req.params.id);
   if (!existing) return res.status(404).json({ message: "Project not found" });
 
   const nextStartDate = req.body.startDate ?? existing.startDate;
@@ -49,15 +50,16 @@ export const updateProject = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: "Planned end date must be after the start date" });
   }
 
-  const project = await Project.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+  const updates = { ...req.body };
+  if (!["admin", "pmo"].includes(req.user.role)) delete updates.owner;
+
+  const project = await Project.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
   res.json(project);
 });
 
 export const deleteProject = asyncHandler(async (req, res) => {
-  const existing = await Project.findById(req.params.id);
+  const existing = req.project || await Project.findById(req.params.id);
   if (!existing) return res.status(404).json({ message: "Project not found" });
-  const canDelete = ["admin", "pmo"].includes(req.user.role) || String(existing.owner) === String(req.user._id);
-  if (!canDelete) return res.status(403).json({ message: "Only the project owner, PMO, or admin can delete this project" });
 
   const projectId = req.params.id;
   await Promise.all([

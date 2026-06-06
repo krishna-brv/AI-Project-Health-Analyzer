@@ -63,7 +63,7 @@ export const healthHistory = asyncHandler(async (req, res) => {
 });
 
 export const analyzeStatusReport = asyncHandler(async (req, res) => {
-  const report = await StatusReport.findById(req.params.id);
+  const report = await StatusReport.findOne({ _id: req.params.id, projectId: req.params.projectId });
   if (!report) return res.status(404).json({ message: "Report not found" });
   const snapshot = await getProjectSnapshot(report.projectId);
   const ai = await callAI("/ai/analyze-status-report", { ...snapshot, statusReportText: report.reportText });
@@ -128,7 +128,7 @@ export const projectChat = asyncHandler(async (req, res) => {
       ].filter(Boolean),
       nextActions: ["Update the project modules", "Run Re-score", "Review the new recommendations"],
       confidence: "Low",
-      llmWarning: "AI service was unavailable, so the backend used local project coaching."
+      llmWarning: "Project Coach used built-in local coaching for this response."
     });
   }
 });

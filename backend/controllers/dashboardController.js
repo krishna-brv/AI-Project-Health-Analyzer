@@ -1,12 +1,7 @@
 import { Project } from "../models/Project.js";
 import { Alert, HealthAnalysis, Risk, Issue } from "../models/ProjectArtifacts.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-
-function projectAccessFilter(user) {
-  if (["admin", "pmo", "executive"].includes(user.role)) return {};
-  if (user.role === "project_manager") return { owner: user._id };
-  return { teamMembers: user._id };
-}
+import { projectAccessFilter } from "../middleware/projectPermissions.js";
 
 async function portfolio(user) {
   const projectFilter = projectAccessFilter(user);

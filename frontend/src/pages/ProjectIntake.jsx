@@ -7,8 +7,11 @@ import AIInsightCard from "../components/ai/AIInsightCard";
 import RecommendationList from "../components/ai/RecommendationList";
 import ProjectStatusBadge from "../components/ProjectStatusBadge";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateMessage";
+import { useAuth } from "../context/AuthContext.jsx";
+import { projectPermissions } from "../utils/permissions.js";
 
 export default function ProjectIntake() {
+  const { user } = useAuth();
   const [projects, setProjects] = useState([]);
   const [selectedId, setSelectedId] = useState("");
   const [snapshot, setSnapshot] = useState(null);
@@ -53,6 +56,7 @@ export default function ProjectIntake() {
   const health = snapshot?.latestHealth;
   const score = health?.overallScore ?? project?.healthScore;
   const status = health?.overallStatus || project?.healthStatus || "Not Analyzed";
+  const permissions = projectPermissions(user, project);
 
   async function analyzeHealth() {
     if (!selectedId) return;
@@ -118,14 +122,16 @@ export default function ProjectIntake() {
               ))}
             </select>
           </label>
-          <button
-            onClick={analyzeHealth}
-            disabled={analyzing || loadingSnapshot || !selectedId}
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-ink px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-          >
-            {analyzing ? <RefreshCw size={18} className="animate-spin" /> : <Activity size={18} />}
-            {analyzing ? "Analyzing..." : "Analyze health"}
-          </button>
+          {permissions.canContribute && (
+            <button
+              onClick={analyzeHealth}
+              disabled={analyzing || loadingSnapshot || !selectedId}
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-ink px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              {analyzing ? <RefreshCw size={18} className="animate-spin" /> : <Activity size={18} />}
+              {analyzing ? "Analyzing..." : "Analyze health"}
+            </button>
+          )}
         </div>
       </section>
 

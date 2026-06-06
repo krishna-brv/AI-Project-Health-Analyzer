@@ -14,6 +14,8 @@ import VelocityChart from "../components/dashboard/VelocityChart";
 import DefectTrendChart from "../components/dashboard/DefectTrendChart";
 import MilestoneTimeline from "../components/dashboard/MilestoneTimeline";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateMessage";
+import { useAuth } from "../context/AuthContext.jsx";
+import { projectPermissions } from "../utils/permissions.js";
 
 const config = {
   health: { title: "Project health dashboard", key: "health" },
@@ -124,6 +126,7 @@ const config = {
 
 export default function ModulePage({ type }) {
   const { id } = useParams();
+  const { user } = useAuth();
   const [snapshot, setSnapshot] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -161,10 +164,11 @@ export default function ModulePage({ type }) {
   if (!snapshot?.project) return <EmptyState title="Project not found" message="Select an existing project from the projects page." />;
 
   const health = snapshot.latestHealth;
+  const permissions = projectPermissions(user, snapshot.project);
 
   if (page.key === "health") {
     return (
-      <Section title={page.title} action={<button onClick={analyzeHealth} className="rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white">Run AI analysis</button>}>
+      <Section title={page.title} action={permissions.canContribute ? <button onClick={analyzeHealth} className="rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white">Run AI analysis</button> : null}>
         {actionMessage && <div className="rounded-md border border-line bg-white p-3 text-sm text-slate-700">{actionMessage}</div>}
         <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
           {typeof (health?.overallScore ?? snapshot.project.healthScore) === "number" ? (
@@ -186,7 +190,7 @@ export default function ModulePage({ type }) {
     );
   }
 
-  if (page.key === "upload") return <Section title={page.title}><FileUploadBox projectId={id} /></Section>;
+  if (page.key === "upload") return <Section title={page.title}>{permissions.canContribute ? <FileUploadBox projectId={id} /> : <ReadOnlyNotice />}</Section>;
   if (page.key === "ai") return <Section title={page.title}><AIInsightCard title="Detected risks and blockers" items={health?.reasons || []} /><RecommendationList recommendations={health?.recommendations || []} /></Section>;
   if (page.key === "recommendations") return <Section title={page.title}><RecommendationList recommendations={health?.recommendations || []} /></Section>;
   if (page.key === "summary") return <Section title={page.title}><ExecutiveSummaryCard health={health} /></Section>;
@@ -201,6 +205,7 @@ export default function ModulePage({ type }) {
         reload={load}
         analyzeHealth={analyzeHealth}
         actionMessage={actionMessage}
+        canContribute={permissions.canContribute}
       />
     );
   }
@@ -245,7 +250,7 @@ function HistoryComparison({ projectId }) {
   );
 }
 
-function ArtifactManager({ page, projectId, rows, columns, reload, analyzeHealth, actionMessage }) {
+function ArtifactManager({ page, projectId, rows, columns, reload, analyzeHealth, actionMessage, canContribute }) {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
   const [message, setMessage] = useState("");
@@ -256,7 +261,7 @@ function ArtifactManager({ page, projectId, rows, columns, reload, analyzeHealth
       ...column,
       render: (row) => formatValue(row[column.key])
     })),
-    {
+    ...(canContribute ? [{
       key: "actions",
       label: "",
       render: (row) => (
@@ -274,8 +279,8 @@ function ArtifactManager({ page, projectId, rows, columns, reload, analyzeHealth
           </IconButton>
         </div>
       )
-    }
-  ], [columns, page.endpoint]);
+    }] : [])
+  ], [canContribute, columns, page.endpoint]);
 
   function startCreate() {
     setEditing(null);
@@ -341,7 +346,7 @@ function ArtifactManager({ page, projectId, rows, columns, reload, analyzeHealth
   return (
     <Section
       title={page.title}
-      action={
+      action={canContribute ? (
         <div className="flex flex-wrap justify-end gap-2">
           <button onClick={analyzeHealth} className="inline-flex items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-ink">
             <Activity size={16} />
@@ -352,9 +357,10 @@ function ArtifactManager({ page, projectId, rows, columns, reload, analyzeHealth
             Add
           </button>
         </div>
-      }
+      ) : null}
     >
       {(message || actionMessage) && <div className="rounded-md border border-line bg-white p-3 text-sm text-slate-700">{message || actionMessage}</div>}
+      {!canContribute && <ReadOnlyNotice />}
       {page.key === "milestones" && <MilestoneTimeline milestones={rows} />}
       {page.key === "sprints" && <VelocityChart data={rows} />}
       {page.key === "defects" && <DefectTrendChart data={rows} />}
@@ -388,6 +394,10 @@ function ArtifactManager({ page, projectId, rows, columns, reload, analyzeHealth
       <DataTable columns={tableColumns} rows={rows} />
     </Section>
   );
+}
+
+function ReadOnlyNotice() {
+  return <div className="rounded-md border border-line bg-white p-3 text-sm text-slate-600">You can view this project, but only the owner, PMO, admin, or assigned contributors can change delivery data.</div>;
 }
 
 function ArtifactField({ fieldKey, label, type, required, options, value, onChange }) {

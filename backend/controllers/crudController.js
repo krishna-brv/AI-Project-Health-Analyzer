@@ -13,17 +13,20 @@ export function crudController(Model, projectScoped = false) {
       res.json(docs);
     }),
     get: asyncHandler(async (req, res) => {
-      const doc = await Model.findById(req.params.id);
+      const filter = projectScoped ? { _id: req.params.id, projectId: req.params.projectId } : { _id: req.params.id };
+      const doc = await Model.findOne(filter);
       if (!doc) return res.status(404).json({ message: "Record not found" });
       res.json(doc);
     }),
     update: asyncHandler(async (req, res) => {
-      const doc = await Model.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+      const filter = projectScoped ? { _id: req.params.id, projectId: req.params.projectId } : { _id: req.params.id };
+      const doc = await Model.findOneAndUpdate(filter, req.body, { new: true, runValidators: true });
       if (!doc) return res.status(404).json({ message: "Record not found" });
       res.json(doc);
     }),
     remove: asyncHandler(async (req, res) => {
-      const doc = await Model.findByIdAndDelete(req.params.id);
+      const filter = projectScoped ? { _id: req.params.id, projectId: req.params.projectId } : { _id: req.params.id };
+      const doc = await Model.findOneAndDelete(filter);
       if (!doc) return res.status(404).json({ message: "Record not found" });
       res.json({ message: "Deleted" });
     })

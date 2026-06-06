@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { Activity, Bot, Briefcase, LayoutDashboard, LogOut, PlusCircle, UserRound, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
+import { canCreateProject } from "../utils/permissions.js";
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
@@ -10,11 +11,11 @@ export default function AppLayout() {
     const items = [
       ["Dashboard", "/dashboard", LayoutDashboard],
       ["Projects", "/projects", Briefcase],
-      ["New Project", "/projects/new", PlusCircle],
       ["Analyze Project", "/analyze-project", Activity],
       ["Project Coach", "/project-coach", Bot],
       ["Profile", "/profile", UserRound]
     ];
+    if (canCreateProject(user)) items.splice(2, 0, ["New Project", "/projects/new", PlusCircle]);
     if (user?.role === "admin") items.push(["Users", "/users", Users]);
     return items;
   }, [user?.role]);

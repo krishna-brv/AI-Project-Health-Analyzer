@@ -28,7 +28,7 @@ export default function App() {
         <Route path="/project-coach" element={<ProjectCoach />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/projects" element={<Projects />} />
-        <Route path="/projects/new" element={<CreateProject />} />
+        <Route path="/projects/new" element={<RoleBasedRoute roles={["admin", "pmo", "project_manager"]}><CreateProject /></RoleBasedRoute>} />
         <Route path="/projects/:id/overview" element={<ProjectOverview />} />
         {modules.map((m) => <Route key={m} path={`/projects/:id/${m}`} element={<ModulePage type={m} />} />)}
         <Route path="/users" element={<RoleBasedRoute roles={["admin"]}><UserManagement /></RoleBasedRoute>} />

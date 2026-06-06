@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
+import TeamMemberPicker from "./TeamMemberPicker.jsx";
 
 export default function ProjectForm() {
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const [selectedTeam, setSelectedTeam] = useState([]);
   const [form, setForm] = useState({
     name: "",
     description: "",
@@ -33,7 +35,8 @@ export default function ProjectForm() {
         startDate: form.startDate || undefined,
         plannedEndDate: form.plannedEndDate || undefined,
         budget: form.budget === "" ? undefined : Number(form.budget),
-        actualCost: form.actualCost === "" ? undefined : Number(form.actualCost)
+        actualCost: form.actualCost === "" ? undefined : Number(form.actualCost),
+        teamMembers: selectedTeam.map((member) => member._id)
       };
       const { data } = await api.post("/projects", payload);
       navigate(`/projects/${data._id}/overview`);
@@ -62,6 +65,12 @@ export default function ProjectForm() {
         <span className="text-sm font-medium text-slate-600">Description</span>
         <textarea value={form.description} onChange={(e) => setField("description", e.target.value)} className="mt-1 min-h-28 w-full rounded-md border border-line px-3 py-2 focus-ring" />
       </label>
+      <div className="md:col-span-2">
+        <span className="text-sm font-medium text-slate-600">Team</span>
+        <div className="mt-1 rounded-md border border-line p-3">
+          <TeamMemberPicker selected={selectedTeam} onChange={setSelectedTeam} />
+        </div>
+      </div>
       <button className="rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white md:w-max">Create project</button>
     </form>
   );

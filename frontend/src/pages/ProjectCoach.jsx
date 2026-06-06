@@ -113,9 +113,9 @@ export default function ProjectCoach() {
               <p className="text-sm text-slate-500">Ask about updates, mistakes, risks, and next moves.</p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-800">
+          <span className="inline-flex items-center gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-semibold text-sky-800">
             <Sparkles size={16} />
-            Groq coach context
+            Project context
           </span>
         </div>
 
@@ -174,7 +174,7 @@ function StructuredAdvice({ data }) {
       <AdviceList title="Updates" items={data.updatesToMake} />
       <AdviceList title="Mistakes" items={data.mistakesFound} />
       <AdviceList title="Next" items={data.nextActions} />
-      {data.llmWarning && <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">{data.llmWarning}</p>}
+      {data.llmWarning && <p className="text-xs text-slate-500">{data.llmWarning}</p>}
     </div>
   );
 }
